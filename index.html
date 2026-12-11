@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e50914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ping Pong AI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>PingPong AI</title>
+<style>
+body {
+  background: #101820;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+  padding: 20px;
+}
+h1 { color: #00e5a0; }
+video {
+  width: 100%;
+  max-width: 600px;
+  border-radius: 15px;
+  background: black;
+}
+button {
+  padding: 15px 25px;
+  margin: 8px;
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>🏓 PING PONG AI</h1>
+<p>Automatyczny kamerzysta</p>
+
+<video id="camera" autoplay playsinline muted></video>
+
+<br>
+<button onclick="startCamera()">WŁĄCZ KAMERĘ</button>
+<button onclick="stopCamera()">WYŁĄCZ</button>
+
+<p id="status">Kamera wyłączona</p>
+
+<script>
+let stream;
+
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+      audio: false
+    });
+
+    document.getElementById("camera").srcObject = stream;
+    document.getElementById("status").textContent =
+      "Kamera działa!";
+  } catch (error) {
+    document.getElementById("status").textContent =
+      "Błąd kamery: " + error.message;
+  }
+}
+
+function stopCamera() {
+  if (stream) {
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+  }
+  document.getElementById("camera").srcObject = null;
+  document.getElementById("status").textContent =
+    "Kamera wyłączona";
+}
+</script>
+
+</body>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .then(() => console.log("PingPong AI: gotowe!"))
+      .catch(error => console.error(error));
+  });
+}
+</script>
+</html>

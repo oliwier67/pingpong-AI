@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="192" height="192">
+  
+  <rect x="0" y="0" width="512" height="512" rx="108" ry="108" fill="#211d1c" />
+
+  
+  <g transform="translate(262, 232) rotate(32) translate(-262, -232)">
+    
+    <path d="M 262 72 
+             C 344 72, 396 135, 396 220 
+             C 396 286, 354 326, 316 336 
+             C 302 340, 298 350, 298 366 
+             L 298 424 
+             C 298 438, 288 446, 274 446 
+             L 250 446 
+             C 236 446, 226 438, 226 424 
+             L 226 366 
+             C 226 350, 222 340, 208 336 
+             C 170 326, 128 286, 128 220 
+             C 128 135, 180 72, 262 72 Z" fill="none" stroke="#ffffff" stroke-width="24" stroke-linejoin="round" />
+
+    
+    <line x1="142" y1="286" x2="382" y2="286" stroke="#ffffff" stroke-width="22" stroke-linecap="round" />
+  </g>
+
+  
+  <circle cx="356" cy="366" r="46" fill="#df2924" stroke="#ffffff" stroke-width="22" />
+</svg>
