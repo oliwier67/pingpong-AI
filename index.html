@@ -2,83 +2,640 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#e50914">
+<meta name="theme-color" content="#101820">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ping Pong AI">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>PingPong AI</title>
+
 <style>
+* { box-sizing: border-box; }
+
 body {
   background: #101820;
   color: white;
-  font-family: Arial;
+  font-family: Arial, sans-serif;
   text-align: center;
   padding: 20px;
+  margin: 0;
 }
+
 h1 { color: #00e5a0; }
-video {
+
+#cameraBox {
   width: 100%;
-  max-width: 600px;
-  border-radius: 15px;
+  max-width: 800px;
+  margin: auto;
+  position: relative;
   background: black;
+  border-radius: 15px;
+  overflow: hidden;
 }
+
+video {
+  display: block;
+  width: 100%;
+  background: black;
+  object-fit: contain;
+}
+
 button {
-  padding: 15px 25px;
+  padding: 15px 20px;
   margin: 8px;
   border: none;
   border-radius: 10px;
   font-size: 16px;
+  font-weight: bold;
   cursor: pointer;
+}
+
+.start {
+  background: #00e5a0;
+  color: #101820;
+}
+
+.stop {
+  background: #e50914;
+  color: white;
+}
+
+#fullButton {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  margin: 0;
+  background: white;
+  color: black;
+  font-size: 25px;
+  border-radius: 7px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#fullButton:disabled {
+  opacity: 0.4;
+}
+
+#status, #quality {
+  color: #00e5a0;
+  margin: 12px;
+}
+
+/* PEŁNY EKRAN */
+
+#cameraBox.fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100%;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  border-radius: 0;
+  background: black;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#cameraBox.fullscreen video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* TIMER */
+
+#recordTimer {
+  display: none;
+  position: absolute;
+  top: max(25px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(30, 30, 30, 0.85);
+  color: white;
+  padding: 9px 16px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  z-index: 10;
+  align-items: center;
+  gap: 9px;
+}
+
+#recordTimer.active { display: flex; }
+
+#recordDot {
+  width: 9px;
+  height: 9px;
+  background: #ff3030;
+  border-radius: 50%;
+}
+
+/* PRZYCISK NAGRYWANIA */
+
+#recordButton {
+  display: none;
+  position: absolute;
+  bottom: max(30px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 72px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: 4px solid white;
+  border-radius: 50%;
+  z-index: 10;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#cameraBox.fullscreen #recordButton {
+  display: flex;
+}
+
+#recordInner {
+  width: 52px;
+  height: 52px;
+  background: #ff3030;
+  border-radius: 50%;
+  transition: all 0.15s ease;
+}
+
+#recordButton.recording #recordInner {
+  width: 27px;
+  height: 27px;
+  border-radius: 6px;
+}
+
+#cameraBox.recording #fullButton {
+  display: none;
+}
+
+/* WYNIK NAGRANIA */
+
+#recordingResult {
+  display: none;
+  max-width: 800px;
+  margin: 25px auto;
+  padding: 15px;
+  background: #1b2933;
+  border-radius: 15px;
+}
+
+#recordingResult video {
+  width: 100%;
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+#downloadButton {
+  display: inline-block;
+  background: #00e5a0;
+  color: #101820;
+  text-decoration: none;
+  padding: 15px 22px;
+  border-radius: 10px;
+  font-weight: bold;
 }
 </style>
 </head>
+
 <body>
 
 <h1>🏓 PING PONG AI</h1>
 <p>Automatyczny kamerzysta</p>
 
-<video id="camera" autoplay playsinline muted></video>
+<div id="cameraBox">
+
+  <video id="camera" autoplay playsinline muted></video>
+
+  <button
+    id="fullButton"
+    onclick="toggleFullscreen()"
+    disabled
+    aria-label="Pełny ekran"
+    title="Pełny ekran"
+  >⛶</button>
+
+  <div id="recordTimer">
+    <span id="recordDot"></span>
+    <span id="timerText">00:00</span>
+  </div>
+
+  <button
+    id="recordButton"
+    onclick="toggleRecording()"
+    aria-label="Rozpocznij lub zakończ nagrywanie"
+  >
+    <div id="recordInner"></div>
+  </button>
+
+</div>
 
 <br>
-<button onclick="startCamera()">WŁĄCZ KAMERĘ</button>
-<button onclick="stopCamera()">WYŁĄCZ</button>
+
+<button class="start" onclick="startCamera()">WŁĄCZ KAMERĘ</button>
+<button class="stop" onclick="stopCamera()">WYŁĄCZ KAMERĘ</button>
 
 <p id="status">Kamera wyłączona</p>
+<p id="quality">Jakość: brak obrazu</p>
+
+<div id="recordingResult">
+  <h3>🎬 Nagranie gotowe!</h3>
+  <video id="recordedVideo" controls playsinline></video>
+  <br>
+  <a id="downloadButton" download="PingPongAI.mp4">
+    POBIERZ NAGRANIE
+  </a>
+</div>
 
 <script>
-let stream;
+let stream = null;
+let recorder = null;
+let microphoneStream = null;
+let recordedChunks = [];
+let recordedUrl = null;
+let timerInterval = null;
+let recordingStart = 0;
+
+let audioContext = null;
+let pendingCameraStop = false;
+let isRecording = false;
+
+const camera = document.getElementById("camera");
+const cameraBox = document.getElementById("cameraBox");
+const fullButton = document.getElementById("fullButton");
+const recordButton = document.getElementById("recordButton");
+const recordTimer = document.getElementById("recordTimer");
+const timerText = document.getElementById("timerText");
+const status = document.getElementById("status");
+const quality = document.getElementById("quality");
+const resultBox = document.getElementById("recordingResult");
+
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+
+  return String(minutes).padStart(2, "0") + ":" +
+         String(secs).padStart(2, "0");
+}
+
+/* URUCHAMIANIE KAMERY */
 
 async function startCamera() {
   try {
+    if (isRecording) {
+      status.textContent = "Najpierw zakończ nagrywanie.";
+      return;
+    }
+
+    status.textContent = "Uruchamianie kamery...";
+
+    if (stream) {
+      stopCamera();
+    }
+
     stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920, max: 1920 },
+        height: { ideal: 1080, max: 1080 },
+        frameRate: { ideal: 60, max: 60 }
+      },
       audio: false
     });
 
-    document.getElementById("camera").srcObject = stream;
-    document.getElementById("status").textContent =
-      "Kamera działa!";
+    camera.srcObject = stream;
+    await camera.play();
+
+    const settings = stream.getVideoTracks()[0].getSettings();
+
+    quality.textContent =
+      "Rozdzielczość: " +
+      (settings.width || "?") + " × " +
+      (settings.height || "?") +
+      " | FPS: " + (settings.frameRate || "?");
+
+    status.textContent = "Kamera działa!";
+    fullButton.disabled = false;
+    resultBox.style.display = "none";
+
   } catch (error) {
-    document.getElementById("status").textContent =
-      "Błąd kamery: " + error.message;
+    status.textContent = "Błąd kamery: " + error.message;
   }
 }
 
+/* PEŁNY EKRAN */
+
+function toggleFullscreen() {
+  if (!stream || isRecording) return;
+
+  cameraBox.classList.toggle("fullscreen");
+}
+
+/* OBSŁUGA NAGRYWANIA */
+
+async function toggleRecording() {
+  if (isRecording) {
+    stopRecording();
+  } else {
+    await startRecording();
+  }
+}
+
+async function startRecording() {
+  try {
+    if (!stream || !stream.active) {
+      throw new Error("Najpierw włącz kamerę.");
+    }
+
+    if (!window.MediaRecorder) {
+      throw new Error("Przeglądarka nie obsługuje nagrywania.");
+    }
+
+    if (!MediaRecorder.isTypeSupported("video/mp4") &&
+        !MediaRecorder.isTypeSupported("video/webm")) {
+      throw new Error("Brak obsługiwanego formatu nagrania.");
+    }
+
+    status.textContent = "Uruchamianie nagrywania...";
+
+    // Mikrofon z automatyczną regulacją poziomu
+    microphoneStream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: true
+      }
+    });
+
+    // Przetwarzanie i wzmocnienie dźwięku
+    let audioTrack;
+
+    try {
+      const AudioContextClass =
+        window.AudioContext || window.webkitAudioContext;
+
+      if (AudioContextClass) {
+        audioContext = new AudioContextClass();
+
+        await audioContext.resume();
+
+        const source = audioContext.createMediaStreamSource(
+          microphoneStream
+        );
+
+        const compressor = audioContext.createDynamicsCompressor();
+
+        compressor.threshold.value = -24;
+        compressor.knee.value = 20;
+        compressor.ratio.value = 4;
+        compressor.attack.value = 0.003;
+        compressor.release.value = 0.25;
+
+        const gain = audioContext.createGain();
+        gain.gain.value = 1.5;
+
+        const destination =
+          audioContext.createMediaStreamDestination();
+
+        source.connect(compressor);
+        compressor.connect(gain);
+        gain.connect(destination);
+
+        audioTrack = destination.stream.getAudioTracks()[0];
+      }
+    } catch (audioError) {
+      console.warn("Wzmocnienie niedostępne:", audioError);
+      audioTrack = null;
+    }
+
+    // Jeśli przetwarzanie dźwięku nie działa, używamy mikrofonu bezpośrednio
+    if (!audioTrack) {
+      audioTrack = microphoneStream.getAudioTracks()[0];
+    }
+
+    const combinedStream = new MediaStream([
+      ...stream.getVideoTracks(),
+      audioTrack
+    ]);
+
+    // Wybór formatu
+    let mimeType = "";
+
+    if (MediaRecorder.isTypeSupported("video/mp4")) {
+      mimeType = "video/mp4";
+    } else if (
+      MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+    ) {
+      mimeType = "video/webm;codecs=vp8,opus";
+    } else if (MediaRecorder.isTypeSupported("video/webm")) {
+      mimeType = "video/webm";
+    }
+
+    recordedChunks = [];
+
+    recorder = new MediaRecorder(
+      combinedStream,
+      mimeType ? { mimeType } : undefined
+    );
+
+    recorder.ondataavailable = event => {
+      if (event.data && event.data.size > 0) {
+        recordedChunks.push(event.data);
+      }
+    };
+
+    recorder.onstop = () => {
+      finishRecording();
+    };
+
+    recorder.onerror = event => {
+      console.error("Błąd MediaRecorder:", event);
+      status.textContent = "Błąd nagrywania.";
+    };
+
+    // Bez timeslice: zapis całego materiału przy zakończeniu
+    recorder.start();
+
+    isRecording = true;
+    recordingStart = Date.now();
+
+    recordButton.classList.add("recording");
+    cameraBox.classList.add("recording");
+    recordTimer.classList.add("active");
+
+    timerText.textContent = "00:00";
+
+    timerInterval = setInterval(() => {
+      const elapsed = Math.floor(
+        (Date.now() - recordingStart) / 1000
+      );
+
+      timerText.textContent = formatTime(elapsed);
+    }, 250);
+
+    status.textContent = "Nagrywanie trwa...";
+
+  } catch (error) {
+    console.error(error);
+
+    if (microphoneStream) {
+      microphoneStream.getTracks().forEach(track => track.stop());
+      microphoneStream = null;
+    }
+
+    if (audioContext) {
+      audioContext.close().catch(() => {});
+      audioContext = null;
+    }
+
+    status.textContent = "Błąd: " + error.message;
+  }
+}
+
+/* ZATRZYMYWANIE NAGRYWANIA */
+
+function stopRecording() {
+  if (!recorder || recorder.state === "inactive") return;
+
+  clearInterval(timerInterval);
+
+  // Najpierw zatrzymujemy rejestrator.
+  // Nie wyłączamy jeszcze mikrofonu ani kamery!
+
+  status.textContent = "Zapisywanie całego nagrania...";
+
+  recorder.stop();
+
+  isRecording = false;
+
+  recordButton.classList.remove("recording");
+  cameraBox.classList.remove("recording");
+  recordTimer.classList.remove("active");
+
+  cameraBox.classList.remove("fullscreen");
+}
+
+/* ZAPIS GOTOWEGO FILMU */
+
+function finishRecording() {
+  if (recordedChunks.length === 0) {
+    status.textContent = "Nie udało się zapisać nagrania.";
+    cleanupAudio();
+
+    if (pendingCameraStop) {
+      completeCameraStop();
+    }
+
+    return;
+  }
+
+  const mimeType = recorder.mimeType || "video/webm";
+
+  // Wszystkie fragmenty łączymy w jeden plik
+  const blob = new Blob(recordedChunks, {
+    type: mimeType
+  });
+
+  if (recordedUrl) {
+    URL.revokeObjectURL(recordedUrl);
+  }
+
+  recordedUrl = URL.createObjectURL(blob);
+
+  const recordedVideo =
+    document.getElementById("recordedVideo");
+
+  const downloadButton =
+    document.getElementById("downloadButton");
+
+  recordedVideo.src = recordedUrl;
+
+  const extension = mimeType.includes("mp4") ? "mp4" : "webm";
+
+  downloadButton.href = recordedUrl;
+  downloadButton.download =
+    "PingPongAI-" +
+    new Date().toISOString().replace(/[:.]/g, "-") +
+    "." + extension;
+
+  resultBox.style.display = "block";
+
+  const sizeMB = (blob.size / (1024 * 1024)).toFixed(2);
+
+  status.textContent =
+    "Nagranie gotowe! Rozmiar: " + sizeMB + " MB";
+
+  // Dopiero po odebraniu końcowych danych wyłączamy mikrofon
+  cleanupAudio();
+
+  if (pendingCameraStop) {
+    completeCameraStop();
+  }
+}
+
+/* CZYSZCZENIE DŹWIĘKU */
+
+function cleanupAudio() {
+  if (microphoneStream) {
+    microphoneStream.getTracks().forEach(track => track.stop());
+    microphoneStream = null;
+  }
+
+  if (audioContext) {
+    audioContext.close().catch(() => {});
+    audioContext = null;
+  }
+}
+
+/* WYŁĄCZANIE KAMERY */
+
 function stopCamera() {
+  if (isRecording && recorder && recorder.state === "recording") {
+    pendingCameraStop = true;
+    stopRecording();
+    return;
+  }
+
+  completeCameraStop();
+}
+
+function completeCameraStop() {
+  pendingCameraStop = false;
+
   if (stream) {
     stream.getTracks().forEach(track => track.stop());
     stream = null;
   }
-  document.getElementById("camera").srcObject = null;
-  document.getElementById("status").textContent =
-    "Kamera wyłączona";
-}
-</script>
 
-</body>
-<script>
+  cleanupAudio();
+
+  camera.srcObject = null;
+
+  cameraBox.classList.remove("fullscreen", "recording");
+  recordButton.classList.remove("recording");
+  recordTimer.classList.remove("active");
+
+  fullButton.disabled = true;
+
+  status.textContent = "Kamera wyłączona";
+  quality.textContent = "Jakość: brak obrazu";
+  timerText.textContent = "00:00";
+}
+
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js")
@@ -87,4 +644,6 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+</body>
 </html>
